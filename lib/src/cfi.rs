@@ -116,7 +116,10 @@ pub struct Launder<T> {
 //
 // When we're building for static analysis, reduce false positives by
 // short-circuiting the inline assembly block.
-#[cfg(not(miri))]
+//
+// wasm has no stable inline assembly, so it uses the `core::hint::black_box`
+// default as well.
+#[cfg(not(any(miri, target_family = "wasm")))]
 impl LaunderTrait<u32> for Launder<u32> {
     #[allow(asm_sub_register)]
     fn launder(&self, val: u32) -> u32 {
@@ -134,10 +137,10 @@ impl LaunderTrait<u32> for Launder<u32> {
     }
 }
 
-#[cfg(miri)]
+#[cfg(any(miri, target_family = "wasm"))]
 impl LaunderTrait<u32> for Launder<u32> {}
 
-#[cfg(not(miri))]
+#[cfg(not(any(miri, target_family = "wasm")))]
 impl LaunderTrait<bool> for Launder<bool> {
     #[allow(asm_sub_register)]
     fn launder(&self, val: bool) -> bool {
@@ -153,10 +156,10 @@ impl LaunderTrait<bool> for Launder<bool> {
     }
 }
 
-#[cfg(miri)]
+#[cfg(any(miri, target_family = "wasm"))]
 impl LaunderTrait<bool> for Launder<bool> {}
 
-#[cfg(not(miri))]
+#[cfg(not(any(miri, target_family = "wasm")))]
 impl LaunderTrait<usize> for Launder<usize> {
     #[allow(asm_sub_register)]
     fn launder(&self, mut val: usize) -> usize {
@@ -171,12 +174,12 @@ impl LaunderTrait<usize> for Launder<usize> {
     }
 }
 
-#[cfg(miri)]
+#[cfg(any(miri, target_family = "wasm"))]
 impl LaunderTrait<usize> for Launder<usize> {}
 
 impl<const N: usize, T> LaunderTrait<[T; N]> for Launder<[T; N]> {}
 impl<'a, const N: usize, T> LaunderTrait<&'a [T; N]> for Launder<&'a [T; N]> {
-    #[cfg(not(miri))]
+    #[cfg(not(any(miri, target_family = "wasm")))]
     fn launder(&self, val: &'a [T; N]) -> &'a [T; N] {
         let mut valp = val.as_ptr() as *const [T; N];
         // Safety: this is a no-op, since we don't modify the input.
